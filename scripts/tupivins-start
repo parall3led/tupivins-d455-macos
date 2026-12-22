@@ -1,0 +1,35 @@
+#!/bin/bash
+# Start Tupi VINS live on D455 (bridge + zstudio).
+#
+# The bridge needs root on macOS for UVC + HID access. If sudo has no cached
+# credential, it will prompt here. zstudio runs as the normal user.
+set -e
+
+BRIDGE="$HOME/.local/bin/zstudio_d455_bridge"
+ZS="$HOME/.local/bin/zstudio"
+PORT=${PORT:-47455}
+LOG=${LOG:-/tmp/zd455_bridge.log}
+
+# macOS reclaims the D455 through VDCAssistant/UVCAssistant; kill them so
+# librealsense can open the camera cleanly. (No-op on other platforms.)
+if [ "$(uname)" = "Darwin" ]; then
+    sudo pkill -9 VDCAssistant UVCAssistant 2>/dev/null || true
+fi
+
+echo "[tupivins] Starting D455 bridge as root on port $PORT (log: $LOG)"
+sudo "$BRIDGE" --port "$PORT" "$@" > "$LOG" 2>&1 &
+BPID=$!
+sleep 2
+if ! kill -0 "$BPID" 2>/dev/null; then
+    echo "[tupivins] Bridge exited immediately. Last log:" >&2
+    tail -20 "$LOG" >&2
+    exit 1
+fi
+
+echo "[tupivins] Bridge pid $BPID. Launching zstudio..."
+echo "[tupivins] In GUI: Connect sensors -> RealSense D455, port $PORT"
+PATH="$HOME/.local/bin:$PATH" "$ZS" || true
+
+echo "[tupivins] zstudio exited; stopping bridge..."
+sudo kill "$BPID" 2>/dev/null || true
+wait 2>/dev/null || true

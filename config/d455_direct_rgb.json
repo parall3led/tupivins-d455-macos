@@ -1,0 +1,14 @@
+{
+  "transport": "D455 (direct)",
+  "image_topic": "d455://color",
+  "info_topic": "d455://color/info",
+  "imu_topic": "d455://imu",
+  "bridge_port": 47455,
+  "camera_name": "D455 color",
+  "d455_gyro_hz": 400,
+  "d455_accel_hz": 200,
+  "d455_imu_method": "interpolate",
+  "d455_exposure": "auto-gain",
+  "d455_exposure_ms": 10.0,
+  "d455_max_exposure_ms": 20.0
+}
