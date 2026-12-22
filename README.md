@@ -9,19 +9,29 @@ workflow (sudo'd bridge) with the macOS-specific fixes.
 
 - Apple Silicon Mac (tested on macOS 15)
 - Intel RealSense D455 (firmware 5.17.0.10 or newer)
-- Homebrew: `librealsense` (≥ 2.59), `opencv` (5.x), `eigen`
-- `tupi_vins` cloned and built with `-DOV_BUILD_ZSTUDIO=ON -DZSTUDIO_STANDALONE=ON`, installed to `~/.local/`
+- `brew install librealsense opencv eigen cmake`
 
-## Install
+## Build Tupi VINS
+
+```bash
+git clone https://github.com/VultureAI-LA/tupi_vins.git ~/tupivins
+cd ~/tupivins
+cmake -S . -B build -DENABLE_ROS=OFF -DOV_BUILD_CALIB=ON \
+    -DOV_BUILD_ZSTUDIO=ON -DZSTUDIO_STANDALONE=ON -DOV_ZCALIB_BUILD_TESTS=OFF
+cmake --build build -j"$(sysctl -n hw.ncpu)"
+cmake --install build --prefix "$HOME/.local"
+```
+
+## Install this bundle
 
 ```bash
 # viz dylib stub (one-time; brew opencv@5 doesn't ship viz)
 sudo ./scripts/install-opencv-viz-stub.sh
 
-# launcher on PATH
+# launcher
 install -m755 scripts/tupivins-start ~/.local/bin/tupivins-start
 
-# auto-connect profile for zstudio
+# zstudio auto-connect profile (RGB + IMU, matches the d455 preset)
 mkdir -p ~/.config/zstudio
 cp config/d455_direct_rgb.json ~/.config/zstudio/
 ```
@@ -32,8 +42,10 @@ cp config/d455_direct_rgb.json ~/.config/zstudio/
 tupivins-start
 ```
 
-Brings up the D455 bridge (as sudo) and zstudio, auto-connected. In zstudio,
+Brings up the bridge (as sudo) and zstudio, auto-connected. In zstudio,
 VIO page → pick `d455` preset → Start. Hold still ~2 s, then move.
+
+Ctrl+C in the launcher terminal cleans up the bridge.
 
 ## Why each piece exists
 

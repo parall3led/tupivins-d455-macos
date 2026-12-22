@@ -3,7 +3,7 @@
 #
 # The bridge needs root on macOS for UVC + HID access. If sudo has no cached
 # credential, it will prompt here. zstudio runs as the normal user.
-set -e
+set -euo pipefail
 
 BRIDGE="$HOME/.local/bin/zstudio_d455_bridge"
 ZS="$HOME/.local/bin/zstudio"
@@ -17,19 +17,22 @@ if [ "$(uname)" = "Darwin" ]; then
 fi
 
 echo "[tupivins] Starting D455 bridge as root on port $PORT (log: $LOG)"
+: > "$LOG"
 sudo "$BRIDGE" --port "$PORT" "$@" > "$LOG" 2>&1 &
 BPID=$!
-sleep 2
-if ! kill -0 "$BPID" 2>/dev/null; then
-    echo "[tupivins] Bridge exited immediately. Last log:" >&2
-    tail -20 "$LOG" >&2
-    exit 1
-fi
+# Any exit path (including Ctrl+C) stops the bridge.
+trap 'sudo kill "$BPID" 2>/dev/null || true' EXIT
 
-echo "[tupivins] Bridge pid $BPID. Launching zstudio..."
-echo "[tupivins] In GUI: Connect sensors -> RealSense D455, port $PORT"
-PATH="$HOME/.local/bin:$PATH" "$ZS" || true
+# Wait up to 10 s for the bridge to actually open the camera.
+for _ in $(seq 1 50); do
+    if grep -q "streaming" "$LOG" 2>/dev/null; then break; fi
+    if ! kill -0 "$BPID" 2>/dev/null; then
+        echo "[tupivins] Bridge exited before it opened the camera. Last log:" >&2
+        tail -20 "$LOG" >&2
+        exit 1
+    fi
+    sleep 0.2
+done
 
-echo "[tupivins] zstudio exited; stopping bridge..."
-sudo kill "$BPID" 2>/dev/null || true
-wait 2>/dev/null || true
+echo "[tupivins] Bridge pid $BPID streaming on port $PORT"
+PATH="$HOME/.local/bin:$PATH" "$ZS"
