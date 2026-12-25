@@ -22,4 +22,6 @@ initializes, and Ctrl+C leaves no bridge process behind.
 
 ## What counts as done
 - Say plainly if the change was not run on a Mac with a D455. A syntax check is not a test.
-- Commits use the owner's git identity (parall3led), with no co-author trailers.
+- Commits are authored by the person you're working for, under their own GitHub account. Only Mark's go under parall3led.
+  Before your first commit, `gh api user --jq .login` shows whose session this is. Set `git config user.name` and `user.email` to match.
+  If you can't tell, ask. No co-author trailers.
